@@ -1,0 +1,104 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COURT SHOT | Admin</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f5f8;color:#17243a}
+header{background:#10294b;color:white;padding:22px 28px}
+header h1{margin:0;font-size:25px;letter-spacing:2px}
+header p{margin:7px 0 0;color:#d6dfeb}
+main{max-width:1100px;margin:28px auto;padding:0 18px}
+h2{margin-top:0}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.card{background:white;border-radius:12px;padding:20px;box-shadow:0 2px 12px #14294b12}
+.card h3{margin-top:0;color:#17365d}
+label{display:block;margin:12px 0 6px;font-size:14px}
+input,select{width:100%;padding:12px;border:1px solid #ccd3df;border-radius:7px;font-size:15px}
+button{background:#17365d;color:white;border:0;border-radius:7px;padding:11px 16px;margin-top:12px;cursor:pointer}
+button:hover{background:#244d7c}
+.stat{font-size:28px;font-weight:bold;color:#17365d}
+table{width:100%;border-collapse:collapse;margin-top:14px}
+th,td{text-align:left;padding:11px;border-bottom:1px solid #e5e8ee}
+th{background:#f1f4f8}
+.note{font-size:13px;color:#687386;line-height:1.6}
+@media(max-width:650px){.grid{grid-template-columns:1fr}main{margin:18px auto}}
+</style>
+</head>
+<body>
+<header>
+<h1>COURT SHOT</h1>
+<p>ADMIN DASHBOARD · SPORTS PHOTOGRAPHY</p>
+</header>
+<main>
+<h2>ภาพรวมระบบจัดการ</h2>
+<div class="grid">
+<section class="card">
+<h3>🏆 เพิ่มรายการแข่งขัน</h3>
+<label>ชื่อรายการแข่งขัน</label>
+<input id="eventName" placeholder="เช่น รายการแบดมินตันเยาวชน">
+<label>ประเภทกีฬา</label>
+<select id="sport">
+<option>แบดมินตัน</option>
+<option>ฟุตบอล</option>
+<option>บาสเกตบอล</option>
+<option>วอลเลย์บอล</option>
+<option>กีฬาอื่น ๆ</option>
+</select>
+<label>ราคาขายต่อภาพ (บาท)</label>
+<input id="price" type="number" min="0" placeholder="เช่น 30">
+<button onclick="addEvent()">บันทึกรายการ</button>
+</section>
+<section class="card">
+<h3>📊 ภาพรวมรายการแข่งขัน</h3>
+<div class="stat" id="eventCount">0</div>
+<p>รายการแข่งขันที่เพิ่มไว้</p>
+<p class="note">ตั้งราคาแยกแต่ละรายการได้ ราคานี้เป็นข้อมูลต้นแบบในเบราว์เซอร์เครื่องนี้เท่านั้น</p>
+</section>
+</div>
+<section class="card" style="margin-top:18px">
+<h3>📋 รายการแข่งขันและราคา</h3>
+<table>
+<thead><tr><th>รายการ</th><th>กีฬา</th><th>ราคา/ภาพ</th><th>จัดการ</th></tr></thead>
+<tbody id="eventList"><tr><td colspan="4">ยังไม่มีรายการแข่งขัน</td></tr></tbody>
+</table>
+</section>
+<section class="card" style="margin-top:18px">
+<h3>🖼️ จัดการภาพและคำสั่งซื้อ</h3>
+<p class="note">ส่วนอัปโหลดภาพ ระบบชำระเงิน และคำสั่งซื้อ จะเชื่อมต่อฐานข้อมูลในขั้นตอนถัดไป</p>
+</section>
+<p class="note">COURT SHOT · Every Moment. Every Sport. Every Shot.</p>
+</main>
+<script>
+let events=[];
+function addEvent(){
+ const name=document.getElementById('eventName').value.trim();
+ const sport=document.getElementById('sport').value;
+ const price=Number(document.getElementById('price').value);
+ if(!name||document.getElementById('price').value===''||price<0){
+  alert('กรุณากรอกชื่อรายการและราคาให้ถูกต้อง');
+  return;
+ }
+ events.push({name,sport,price});
+ render();
+ document.getElementById('eventName').value='';
+ document.getElementById('price').value='';
+}
+function render(){
+ document.getElementById('eventCount').textContent=events.length;
+ document.getElementById('eventList').innerHTML=events.map((e,i)=>
+ `<tr><td>${escapeHTML(e.name)}</td><td>${escapeHTML(e.sport)}</td><td>${e.price.toLocaleString('th-TH')} บาท</td><td><button onclick="removeEvent(${i})">ลบ</button></td></tr>`
+ ).join('')||'<tr><td colspan="4">ยังไม่มีรายการแข่งขัน</td></tr>';
+}
+function removeEvent(i){
+ if(confirm('ต้องการลบรายการนี้หรือไม่?')){events.splice(i,1);render();}
+}
+function escapeHTML(s){
+ return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+</script>
+</body>
+</html>
