@@ -34,8 +34,16 @@ th{background:#f1f4f8}
 <p>ADMIN DASHBOARD · SPORTS PHOTOGRAPHY</p>
 </header>
 <main>
-<h2>ภาพรวมระบบจัดการ</h2>
-<div class="grid">
+ <section class="card" id="loginBox">
+  <h3>เข้าสู่ระบบ Admin</h3>
+  <label>อีเมล</label>
+  <input id="adminEmail" type="email">
+  <label>รหัสผ่าน</label>
+  <input id="adminPassword" type="password">
+  <button onclick="handleLogin()">เข้าสู่ระบบ</button>
+</section>
+<div id="adminPanel" style="display:none;">
+<h2>ภาพรวมระบบจัดการ</h2><div class="grid">
 <section class="card">
 <h3>🏆 เพิ่มรายการแข่งขัน</h3>
 <label>ชื่อรายการแข่งขัน</label>
@@ -71,10 +79,33 @@ th{background:#f1f4f8}
 <p class="note">ส่วนอัปโหลดภาพ ระบบชำระเงิน และคำสั่งซื้อ จะเชื่อมต่อฐานข้อมูลในขั้นตอนถัดไป</p>
 </section>
 <p class="note">COURT SHOT · Every Moment. Every Sport. Every Shot.</p>
-</main>
+</div></main>
+ <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-let events=[];
-function addEvent(){
+ const db = window.supabase.createClient(
+  'https://gzxzrmmnhhhlniwtyhac.supabase.co',
+  'sb_publishable_al9xv9B-xGCc4lCnH-iFYQ_5gOTzSVL'
+);
+ let events=[];
+ async function loginAdmin(email, password) {
+  const { error } = await db.auth.signInWithPassword({
+    email,
+    password
+  });
+  if (error) {
+    alert(error.message);
+    return false;
+  }
+  const { data, error: adminError } =
+    await db.rpc('is_admin');
+
+  if (adminError || data !== true) {
+    await db.auth.signOut();
+    alert('ไม่มีสิทธิ์ Admin');
+    return false;
+  }
+  return true;
+}async function handleLogin() {   const email = document.getElementById('adminEmail').value.trim();   const password = document.getElementById('adminPassword').value;    const ok = await loginAdmin(email, password);    if (ok) {     document.getElementById('loginBox').style.display = 'none';     document.getElementById('adminPanel').style.display = 'block';     document.getElementById('adminPassword').value = '';   } }  function addEvent(){
  const name=document.getElementById('eventName').value.trim();
  const sport=document.getElementById('sport').value;
  const price=Number(document.getElementById('price').value);
