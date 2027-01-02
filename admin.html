@@ -105,7 +105,7 @@ th{background:#f1f4f8}
     return false;
   }
   return true;
-}async function handleLogin() {   const email = document.getElementById('adminEmail').value.trim();   const password = document.getElementById('adminPassword').value;    const ok = await loginAdmin(email, password);    if (ok) {     document.getElementById('loginBox').style.display = 'none';     document.getElementById('adminPanel').style.display = 'block';     document.getElementById('adminPassword').value = '';   } }  function addEvent(){
+}async function handleLogin() {   const email = document.getElementById('adminEmail').value.trim();   const password = document.getElementById('adminPassword').value;    const ok = await loginAdmin(email, password);    if (ok) { await loadEvents();     document.getElementById('loginBox').style.display = 'none';     document.getElementById('adminPanel').style.display = 'block';     document.getElementById('adminPassword').value = '';   } }  async function addEvent(){
  const name=document.getElementById('eventName').value.trim();
  const sport=document.getElementById('sport').value;
  const price=Number(document.getElementById('price').value);
@@ -113,19 +113,19 @@ th{background:#f1f4f8}
   alert('กรุณากรอกชื่อรายการและราคาให้ถูกต้อง');
   return;
  }
- events.push({name,sport,price});
+ const { data, error } = await db.from('events').insert({name, sport, price_per_photo: price}).select().single(); if (error) { alert(error.message); return; } events.push({id: data.id, name, sport, price});
  render();
  document.getElementById('eventName').value='';
  document.getElementById('price').value='';
 }
-function render(){
+async function loadEvents() { const { data, error } = await db.from('events').select('*').order('created_at', { ascending: false }); if (error) { alert(error.message); return; } events = data.map(e => ({ id: e.id, name: e.name, sport: e.sport, price: Number(e.price_per_photo) })); render(); } function render(){
  document.getElementById('eventCount').textContent=events.length;
  document.getElementById('eventList').innerHTML=events.map((e,i)=>
  `<tr><td>${escapeHTML(e.name)}</td><td>${escapeHTML(e.sport)}</td><td>${e.price.toLocaleString('th-TH')} บาท</td><td><button onclick="removeEvent(${i})">ลบ</button></td></tr>`
  ).join('')||'<tr><td colspan="4">ยังไม่มีรายการแข่งขัน</td></tr>';
 }
-function removeEvent(i){
- if(confirm('ต้องการลบรายการนี้หรือไม่?')){events.splice(i,1);render();}
+async function removeEvent(i){
+ if(confirm('ต้องการลบรายการนี้หรือไม่?')){const { data, error } = await db.from('events').delete().eq('id', events[i].id).select('id').single(); if (error) { alert(error.message); return; } await loadEvents();}
 }
 function escapeHTML(s){
  return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
