@@ -77,9 +77,20 @@ th{background:#f1f4f8}
 <section class="card" style="margin-top:18px">
 <h3>🖼️ จัดการภาพและคำสั่งซื้อ</h3>
 <p class="note">ส่วนอัปโหลดภาพ ระบบชำระเงิน และคำสั่งซื้อ จะเชื่อมต่อฐานข้อมูลในขั้นตอนถัดไป</p>
+<label>เลือกรายการแข่งขัน</label>
+<select id="uploadEvent"></select>
+
+<label>เลือกภาพถ่าย</label>
+<input type="file" id="photoFiles"
+accept="image/jpeg,image/png,image/webp" multiple>
+
+<button type="button" id="uploadBtn" disabled>
+อัปโหลดภาพ
+</button>
+
+<p id="uploadStatus"></p>
 </section>
-<p class="note">COURT SHOT · Every Moment. Every Sport. Every Shot.</p>
-</div></main>
+<p class="note">COURT SHOT · Every Moment. Every Sport. Every Shot.</p></div></main>
  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
  const db = window.supabase.createClient(
@@ -123,13 +134,88 @@ async function loadEvents() { const { data, error } = await db.from('events').se
  document.getElementById('eventList').innerHTML=events.map((e,i)=>
  `<tr><td>${escapeHTML(e.name)}</td><td>${escapeHTML(e.sport)}</td><td>${e.price.toLocaleString('th-TH')} บาท</td><td><button onclick="removeEvent(${i})">ลบ</button></td></tr>`
  ).join('')||'<tr><td colspan="4">ยังไม่มีรายการแข่งขัน</td></tr>';
-}
+const uploadEvent = document.getElementById('uploadEvent');
+uploadEvent.replaceChildren(
+  new Option('เลือกรายการแข่งขัน', '')
+);
+events.forEach(e => {
+  uploadEvent.add(new Option(e.name, e.id));
+});}
 async function removeEvent(i){
  if(confirm('ต้องการลบรายการนี้หรือไม่?')){const { data, error } = await db.from('events').delete().eq('id', events[i].id).select('id').single(); if (error) { alert(error.message); return; } await loadEvents();}
 }
 function escapeHTML(s){
  return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
-</script>
-</body>
+const photoFiles = document.getElementById('photoFiles');
+const uploadBtn = document.getElementById('uploadBtn');
+const uploadSelect = document.getElementById('uploadEvent');
+
+function updateUploadButton() {
+  uploadBtn.disabled =
+    !uploadSelect.value || !photoFiles.files.length;
+}
+
+photoFiles.addEventListener('change', updateUploadButton);
+
+ uploadSelect.addEventListener('change', updateUploadButton);
+uploadBtn.addEventListener('click', async () => {
+  const eventId = uploadSelect.value;
+  const files = Array.from(photoFiles.files);
+  const status = document.getElementById('uploadStatus');
+
+  if (!eventId || !files.length) return;
+
+  uploadBtn.disabled = true;
+  uploadSelect.disabled = true;
+  photoFiles.disabled = true;
+
+  let success = 0;
+
+  try {
+    for (const file of files) {
+      status.textContent = `กำลังอัปโหลด ${success + 1}/${files.length}`;
+
+      const path = `${eventId}/${crypto.randomUUID()}-${file.name}`;
+
+      const { error: uploadError } = await db.storage
+        .from('originals')
+        .upload(path, file);
+
+      if (uploadError) throw uploadError;
+
+      const { error: saveError } = await db
+        .from('photos')
+        .insert({
+          event_id: eventId,
+          file_name: file.name,
+          original_path: path
+        });
+
+      if (saveError) {
+        const { error: cleanupError } = await db.storage
+          .from('originals')
+          .remove([path]);
+
+        if (cleanupError) {
+          throw new Error(saveError.message + ' / ลบไฟล์ที่ค้างไม่สำเร็จ');
+        }
+
+        throw saveError;
+      }
+
+      success++;
+    }
+
+    status.textContent = `อัปโหลดสำเร็จ ${success} ภาพ`;
+    photoFiles.value = '';
+
+  } catch (error) {
+    status.textContent = `สำเร็จ ${success} ภาพ / ข้อผิดพลาด: ${error.message}`;
+  } finally {
+    uploadSelect.disabled = false;
+    photoFiles.disabled = false;
+    updateUploadButton();
+  }
+});</script></body>
 </html>
